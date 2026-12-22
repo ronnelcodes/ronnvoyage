@@ -15,20 +15,24 @@ async function init() {
    if (!siteKey) throw new Error("Not configured");
    await new Promise((resolve, reject) => {
      const script = document.createElement("script");
-     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-     script.onload = resolve; script.onerror = reject; script.async = true;
+     const timeout = setTimeout(() => reject(new Error("Turnstile load timed out")), 20000);
+     window.rvTurnstileReady = () => { clearTimeout(timeout); resolve(); };
+     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=rvTurnstileReady&render=explicit";
+     script.onerror = () => { clearTimeout(timeout); reject(new Error("Turnstile script failed to load")); };
+     script.async = true;
      document.head.appendChild(script);
    });
-   window.turnstile.ready(() => {
-     try { widget = window.turnstile.render("#turnstile-box", {
-       sitekey: siteKey, action: "travel_inquiry", size: document.querySelector("#turnstile-box").clientWidth < 300 ? "compact" : "flexible",
+   setStatus("Complete the security check to submit your request.");
+   widget = window.turnstile.render("#turnstile-box", {
+       sitekey: siteKey, action: "travel_inquiry", size: document.querySelector("#turnstile-box").clientWidth < 300 ? "compact" : "normal",
        callback: value => { token = value; if (!busy && !submitted) setStatus(""); refreshButton(); },
        "expired-callback": () => { token = ""; if (!submitted) setStatus("Please complete the security check again."); refreshButton(); },
        "error-callback": () => { token = ""; if (!submitted) setStatus("Security verification failed. Please refresh the page.", "error"); refreshButton(); }
-     }); setStatus("Complete the security check to submit your request."); }
-     catch { setStatus("The form is unavailable right now. Please contact Ronnel by email.", "error"); }
    });
- } catch { setStatus("The form is unavailable right now. Please contact Ronnel by email.", "error"); }
+ } catch (error) {
+   console.error("Ronn Voyage form initialization failed:", error.message);
+   setStatus("The form is unavailable right now. Please contact Ronnel by email.", "error");
+ }
 }
 form.addEventListener("submit", async event => {
  event.preventDefault();
