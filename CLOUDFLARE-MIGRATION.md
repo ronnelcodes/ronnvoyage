@@ -12,7 +12,7 @@ This branch leaves the Netlify production branch unchanged. Deploy this branch f
 - Use a supported Node.js runtime (22).
 - Do not add the custom domain until the new site and form have been tested.
 
-The build copies original website pages and assets into dist, replaces previous Fora links in the generated HTML, and adds the branded form, routes and advanced-mode Pages worker. Source files prefixed with cloudflare- are not served as static assets.
+The build copies the website pages and assets into dist and adds the branded form, routes and advanced-mode Pages worker. Travel calls to action in the source pages link directly to the branded `/plan/` form. Source files prefixed with cloudflare- are not served as static assets.
 
 ## Form configuration
 1. Create a D1 database named ronn-voyage-travel.
