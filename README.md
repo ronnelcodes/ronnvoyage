@@ -1,8 +1,12 @@
-# Ronn Voyage Netlify Website
+# Ronn Voyage Website
 
 This folder is the complete static website. It uses plain HTML, CSS, and JavaScript.
 
-## Publish on Netlify
+## Cloudflare Pages migration branch
+
+This branch (`cloudflare-migration`) is the Cloudflare Pages version of the site. Build settings, form configuration, and cutover notes are in [CLOUDFLARE-MIGRATION.md](CLOUDFLARE-MIGRATION.md). The Netlify production branch remains separate and serving until the migration is accepted.
+
+## Original Netlify publishing notes
 
 1. Sign in to Netlify.
 2. Open **Add new project**, then choose **Deploy manually**.
@@ -20,4 +24,4 @@ No build command is required. The publish directory is the root of this package.
 - Page folders such as `disney/`, `cruises/`, and `las-vegas/`: Additional website pages
 - `netlify.toml`: Netlify configuration and security headers
 
-All planning buttons link to the secure Fora travel inquiry form.
+All planning buttons link to the branded Ronn Voyage travel request form at `/plan/`.
