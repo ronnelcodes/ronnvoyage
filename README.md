@@ -2,9 +2,9 @@
 
 This folder is the complete static website. It uses plain HTML, CSS, and JavaScript.
 
-## Cloudflare Pages migration branch
+## Cloudflare Pages
 
-This branch (`cloudflare-migration`) is the Cloudflare Pages version of the site. Build settings, form configuration, and cutover notes are in [CLOUDFLARE-MIGRATION.md](CLOUDFLARE-MIGRATION.md). The Netlify production branch remains separate and serving until the migration is accepted.
+The live site is built from `main` on Cloudflare Pages. Build settings, form configuration, and cutover notes are in [CLOUDFLARE-MIGRATION.md](CLOUDFLARE-MIGRATION.md).
 
 ## Original Netlify publishing notes
 

@@ -1,10 +1,10 @@
 # Ronn Voyage Cloudflare Pages migration
 
-This branch leaves the Netlify production branch unchanged. Deploy this branch first to a Pages subdomain.
+The live site is built from `main` on Cloudflare Pages. Every push to `main` publishes to ronnvoyage.com.
 
 ## Cloudflare Pages
 - Connect the repository ronnelcodes/ronnvoyage.
-- Production branch: cloudflare-migration
+- Production branch: main
 - Framework preset: None
 - Build command: node build-cloudflare.mjs
 - Build output directory: dist
