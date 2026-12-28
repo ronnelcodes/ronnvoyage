@@ -25,6 +25,14 @@ The build copies the website pages and assets into dist and adds the branded for
 8. Once the business mailbox is ready, verify the destination address in Cloudflare Email Service. Set up a sending domain or subdomain without altering the mailbox provider's incoming MX records. Configure CF_ACCOUNT_ID, EMAIL_FROM, NOTIFY_EMAIL as environment variables and CF_EMAIL_API_TOKEN as a secret restricted to Email Sending for this account. The free plan can send to verified destinations. Redeploy, submit synthetic data, and confirm delivery. D1 records email_status as accepted, failed, or not_configured; acceptance does not guarantee inbox delivery. No email is sent before the variables are set. Do not go live until email works. Use a separate sending subdomain if needed to prevent mail DNS conflicts.
 9. Restrict Cloudflare account and D1 access. Set a retention/deletion policy for submitted personal information and review the form disclosure before launch.
 
+## Newsletter signup
+The form on the home page and at /newsletter/ posts to /api/newsletter. It uses the same D1 database and Turnstile widget as the travel form.
+1. Run the newsletter_subscribers statement from cloudflare-schema.sql in the D1 console before publishing.
+2. In Resend, create a segment for Ronn Voyage only. Put the same segment ID in JonesyCo Mail under Brand settings.
+3. In the Pages project, add RESEND_API_KEY as a secret and RESEND_SEGMENT_ID as a variable, then redeploy.
+4. Sign up with your own address. The row should show resend_status "added", and the contact should appear in the segment.
+Rows marked "pending" were saved before Resend was connected. Rows marked "failed" were refused. Add either kind to the segment by hand.
+
 ## DNS cutover
 Inventory and preserve existing DNS records, especially MX, SPF, DKIM, DMARC and any third-party checks. Add the domain and www to Pages only after testing. An apex custom domain needs an active Cloudflare DNS zone. Do not remove or change the existing Netlify deployment until Cloudflare and email have been verified. Record old DNS settings for rollback.
 

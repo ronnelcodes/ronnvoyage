@@ -102,11 +102,57 @@ async function sendNotification(env,s) {
  } catch { /* Preserve request in D1 even when delivery fails. */ }
  try { await env.TRAVEL_DB.prepare("UPDATE travel_requests SET email_status = ?, email_sent_at = ? WHERE id = ?").bind(status,status==="accepted"?new Date().toISOString():null,s.id).run(); } catch { /* Do not log customer data. */ }
 }
+// Newsletter signups. D1 keeps the record of consent. Resend holds the list that JonesyCo Mail sends to.
+const NEWS_CONSENT="By signing up, you agree to receive marketing emails from Ronn Voyage about once a month. You can unsubscribe any time.";
+export async function onNewsletterPost({request,env,context}) {
+ if (!env.TRAVEL_DB || !env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return reject("Signup is temporarily unavailable. Please try again later.",503);
+ const url=new URL(request.url), origin=request.headers.get("Origin");
+ if (origin && origin!==url.origin) return reject("Invalid request origin.",403);
+ if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) return reject("Unsupported request.",415);
+ let email,firstName,source,token;
+ try {
+   const raw=await request.text();
+   if (raw.length>8192) return reject("Request is too large.",413);
+   const input=JSON.parse(raw);
+   email=clean(input.email,254).toLowerCase(); firstName=clean(input.firstName,60); token=clean(input.token,2048);
+   source=input.source==="home"?"home":"newsletter";
+ } catch {return reject("Please check your details and try again.");}
+ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reject("Enter a valid email address.");
+ if (!token) return reject("Please complete the security check.");
+ try {
+   const body=new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY,response:token});
+   const ip=request.headers.get("CF-Connecting-IP"); if(ip) body.set("remoteip",ip);
+   const verification=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body,signal:AbortSignal.timeout(10000)});
+   const check=await verification.json();
+   if (check.success!==true||check.action!=="newsletter"||check.hostname!==url.hostname) return reject("Security verification failed. Please try again.",403);
+ } catch {return reject("Security verification is temporarily unavailable. Please try again.",503);}
+ try {
+   await env.TRAVEL_DB.prepare("INSERT INTO newsletter_subscribers (email,first_name,created_at,source,consent_text) VALUES (?,?,?,?,?) ON CONFLICT(email) DO NOTHING")
+   .bind(email,firstName||null,new Date().toISOString(),source,NEWS_CONSENT).run();
+ } catch {return reject("Your signup could not be saved. Please try again.",503);}
+ const task=addToResend(env,email,firstName);
+ if (context?.waitUntil) context.waitUntil(task); else await task;
+ return reply(201,{ok:true}); // Same answer for new and existing addresses, so the form never reveals who is on the list.
+}
+async function addToResend(env,email,firstName) {
+ if (!env.RESEND_API_KEY || !env.RESEND_SEGMENT_ID) return; // Row stays "pending" until the list is connected.
+ let status="failed";
+ const call=(path,data)=>fetch("https://api.resend.com"+path,{method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},...(data&&{body:JSON.stringify(data)}),signal:AbortSignal.timeout(15000)});
+ try {
+   const created=await call("/contacts",{email,...(firstName&&{first_name:firstName}),segments:[{id:env.RESEND_SEGMENT_ID}]});
+   // An address already in Resend may be refused above, so add the existing contact to the segment instead.
+   // This never changes the contact's unsubscribed setting.
+   const ok=created.ok||(await call("/contacts/"+encodeURIComponent(email)+"/segments/"+encodeURIComponent(env.RESEND_SEGMENT_ID))).ok;
+   if (ok) status="added";
+ } catch { /* The signup is already saved in D1. */ }
+ try { await env.TRAVEL_DB.prepare("UPDATE newsletter_subscribers SET resend_status = ? WHERE email = ?").bind(status,email).run(); } catch { /* Do not log customer data. */ }
+}
 export default {
  async fetch(request,env,context) {
    const path=new URL(request.url).pathname;
    if(path==="/api/form-config") return request.method==="GET" ? onRequestGet({env}) : reject("Method not allowed.",405);
    if(path==="/api/travel-inquiry") return request.method==="POST" ? onRequestPost({request,env,context}) : reject("Method not allowed.",405);
+   if(path==="/api/newsletter") return request.method==="POST" ? onNewsletterPost({request,env,context}) : reject("Method not allowed.",405);
    if(path.startsWith("/api/")) return reject("Not found.",404);
    return env.ASSETS.fetch(request);
  }
