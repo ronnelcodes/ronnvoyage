@@ -31,6 +31,7 @@ The form on the home page and at /newsletter/ posts to /api/newsletter. It uses 
 2. In Resend, create a segment for Ronn Voyage only. Put the same segment ID in JonesyCo Mail under Brand settings.
 3. In the Pages project, add RESEND_API_KEY as a secret and RESEND_SEGMENT_ID as a variable, then redeploy.
 4. Sign up with your own address. The row should show resend_status "added", and the contact should appear in the segment.
+New subscribers get one confirmation email from hello@mail.ronnvoyage.com, with replies going to travel@ronnvoyage.com. Signing up again does not send another.
 Rows marked "pending" were saved before Resend was connected. Rows marked "failed" were refused. Add either kind to the segment by hand.
 
 ## DNS cutover

@@ -37,7 +37,7 @@ document.querySelectorAll(".news-form").forEach(form => {
    if (!response.ok || !result.ok) throw new Error(result.message || "That didn’t go through. Please try again.");
    const done = document.createElement("div"), title = document.createElement("h2"), text = document.createElement("p");
    done.className = "news-form news-done"; title.tabIndex = -1;
-   title.textContent = "You’re on the list."; text.textContent = "The next Dispatch will come to your inbox. If you don’t see it, check your spam folder.";
+   title.textContent = "You’re on the list."; text.textContent = "If this is your first time signing up, a confirmation email is on its way. If you don’t see it, check your spam folder.";
    done.append(title, text); form.replaceWith(done); title.focus();
   } catch (error) {
    say(error.message, true); token = ""; window.turnstile.reset(widget); busy = false; button.disabled = false;

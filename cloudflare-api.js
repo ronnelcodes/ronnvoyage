@@ -126,11 +126,13 @@ export async function onNewsletterPost({request,env,context}) {
    const check=await verification.json();
    if (check.success!==true||check.action!=="newsletter"||check.hostname!==url.hostname) return reject("Security verification failed. Please try again.",403);
  } catch {return reject("Security verification is temporarily unavailable. Please try again.",503);}
+ let isNew=false;
  try {
-   await env.TRAVEL_DB.prepare("INSERT INTO newsletter_subscribers (email,first_name,created_at,source,consent_text) VALUES (?,?,?,?,?) ON CONFLICT(email) DO NOTHING")
+   const saved=await env.TRAVEL_DB.prepare("INSERT INTO newsletter_subscribers (email,first_name,created_at,source,consent_text) VALUES (?,?,?,?,?) ON CONFLICT(email) DO NOTHING")
    .bind(email,firstName||null,new Date().toISOString(),source,NEWS_CONSENT).run();
+   isNew=saved.meta?.changes===1;
  } catch {return reject("Your signup could not be saved. Please try again.",503);}
- const task=addToResend(env,email,firstName);
+ const task=addToResend(env,email,firstName).then(()=>isNew?sendWelcome(env,email,firstName):undefined);
  if (context?.waitUntil) context.waitUntil(task); else await task;
  return reply(201,{ok:true}); // Same answer for new and existing addresses, so the form never reveals who is on the list.
 }
@@ -146,6 +148,28 @@ async function addToResend(env,email,firstName) {
    if (ok) status="added";
  } catch { /* The signup is already saved in D1. */ }
  try { await env.TRAVEL_DB.prepare("UPDATE newsletter_subscribers SET resend_status = ? WHERE email = ?").bind(status,email).run(); } catch { /* Do not log customer data. */ }
+}
+// One confirmation per address, sent only the first time it is saved, so the form can't be used to flood someone's inbox.
+const escapeHtml=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+export function welcomeEmail(firstName) {
+ // Names with a link or address in them are left out, so nobody can put their own message in this email.
+ const name=/^[\p{L}\p{M}' .\u2019-]{1,60}$/u.test(firstName)&&!/\.\S/.test(firstName)?firstName:"";
+ const hello=name?"Hi "+name+",":"Hi,";
+ const lines=[
+   "Thanks for signing up for The Ronn Voyage Dispatch. You’re on the list, and there’s nothing else you need to do.",
+   "About once a month, I’ll send you a trip worth considering, Disney dates to know, a place I’ve been, and Before You Book, my monthly travel tip.",
+   "Have a question, or didn’t sign up for this? Reply to this email and I’ll take care of it."
+ ];
+ const p='<p style="margin:0 0 18px">', html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#F0F4F7;font-family:Verdana,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff"><tr><td align="center" style="padding:24px 24px 8px"><img src="https://www.ronnvoyage.com/images/email/ronn-voyage-logo.png" width="200" height="100" alt="Ronn Voyage" style="display:block"></td></tr><tr><td style="padding:16px 32px 32px;color:#0A1E3F;font-size:16px;line-height:1.6"><h1 style="margin:0 0 18px;font-size:28px;line-height:1.2">You’re on the list</h1>'+p+escapeHtml(hello)+"</p>"+lines.map(l=>p+l+"</p>").join("")+'<p style="margin:0">Ronnel Jones<br>Ronn Voyage</p></td></tr><tr><td align="center" style="padding:18px 24px;background:#F0F4F7;color:#40566A;font-size:12px;line-height:1.5">Ronnel Jones is an independent travel advisor affiliated with Main Street Travel.</td></tr></table></td></tr></table></body></html>';
+ return {subject:"You’re on the list for The Ronn Voyage Dispatch",html,text:[hello,...lines,"Ronnel Jones\nRonn Voyage"].join("\n\n")};
+}
+async function sendWelcome(env,email,firstName) {
+ if (!env.RESEND_API_KEY) return;
+ try {
+   const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify({from:"Ronnel at Ronn Voyage <hello@mail.ronnvoyage.com>",to:[email],reply_to:"travel@ronnvoyage.com",...welcomeEmail(firstName)}),signal:AbortSignal.timeout(15000)});
+   if (!response.ok) console.error("Newsletter confirmation not sent: "+response.status); // No customer data in the log.
+ } catch { console.error("Newsletter confirmation not sent."); }
 }
 export default {
  async fetch(request,env,context) {
