@@ -103,7 +103,7 @@ async function sendNotification(env,s) {
  try { await env.TRAVEL_DB.prepare("UPDATE travel_requests SET email_status = ?, email_sent_at = ? WHERE id = ?").bind(status,status==="accepted"?new Date().toISOString():null,s.id).run(); } catch { /* Do not log customer data. */ }
 }
 // Newsletter signups. D1 keeps the record of consent. Resend holds the list that JonesyCo Mail sends to.
-const NEWS_CONSENT="By signing up, you agree to receive marketing emails from Ronn Voyage about once a month. You can unsubscribe any time.";
+const NEWS_CONSENT="By signing up, you agree to receive marketing emails from Ronn Voyage about once a week. You can unsubscribe any time.";
 export async function onNewsletterPost({request,env,context}) {
  if (!env.TRAVEL_DB || !env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return reject("Signup is temporarily unavailable. Please try again later.",503);
  const url=new URL(request.url), origin=request.headers.get("Origin");
@@ -157,7 +157,7 @@ export function welcomeEmail(firstName) {
  const hello=name?"Hi "+name+",":"Hi,";
  const lines=[
    "Thanks for signing up for The Ronn Voyage Dispatch. You’re on the list, and there’s nothing else you need to do.",
-   "About once a month, I’ll send you a trip worth considering, Disney dates to know, a place I’ve been, and Before You Book, my monthly travel tip.",
+   "About once a week, I’ll send you a trip worth considering, Disney dates to know, a place I’ve been, and Before You Book, my weekly travel tip.",
    "Have a question, or didn’t sign up for this? Reply to this email and I’ll take care of it."
  ];
  const p='<p style="margin:0 0 18px">', html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#F0F4F7;font-family:Verdana,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff"><tr><td align="center" style="padding:24px 24px 8px"><img src="https://www.ronnvoyage.com/images/email/ronn-voyage-logo.png" width="200" height="100" alt="Ronn Voyage" style="display:block"></td></tr><tr><td style="padding:16px 32px 32px;color:#0A1E3F;font-size:16px;line-height:1.6"><h1 style="margin:0 0 18px;font-size:28px;line-height:1.2">You’re on the list</h1>'+p+escapeHtml(hello)+"</p>"+lines.map(l=>p+l+"</p>").join("")+'<p style="margin:0">Ronnel Jones<br>Ronn Voyage</p></td></tr><tr><td align="center" style="padding:18px 24px;background:#F0F4F7;color:#40566A;font-size:12px;line-height:1.5">Ronnel Jones is an independent travel advisor affiliated with Main Street Travel.</td></tr></table></td></tr></table></body></html>';
