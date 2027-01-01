@@ -1,5 +1,5 @@
 import { cp, mkdir, rm } from "node:fs/promises";
-const publicPaths = ["index.html","about","contact","cruises","destinations","disney","faq","inspiration","las-vegas","newsletter","newsletter.js","why-use-an-advisor","images","fonts","favicon.png","robots.txt","script.js","styles.css","_headers","_redirects","_routes.json","404.html"];
+const publicPaths = ["index.html","about","contact","cruises","destinations","disney","faq","inspiration","las-vegas","newsletter","newsletter.js","why-use-an-advisor","images","fonts","favicon.png","robots.txt","sitemap.xml","script.js","styles.css","_headers","_redirects","_routes.json","404.html"];
 await rm("dist", { recursive:true, force:true });
 await mkdir("dist");
 for (const path of publicPaths) await cp(path, `dist/${path}`, { recursive:true });

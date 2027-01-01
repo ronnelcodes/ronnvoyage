@@ -7,3 +7,9 @@
   Cache-Control: public, max-age=31536000, immutable
 /plan/*
   Cache-Control: no-cache
+
+# Keep the pages.dev copies out of search results
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
